@@ -67,7 +67,8 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    // 产物基名：create_catalyst_frame（与模组 id 区分，便于和平台上的项目名对齐）
+    archivesName = 'create_catalyst_frame'
 }
 
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
@@ -228,6 +229,7 @@ tasks.withType(JavaCompile).configureEach {
 // 把根目录的 LICENSE 一并打进模组 jar，满足 MIT 协议「副本中保留版权声明」的要求
 tasks.named('jar', Jar).configure {
     from('LICENSE')
+    archiveVersion = "${mod_version}-Neo${minecraft_version}"
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
