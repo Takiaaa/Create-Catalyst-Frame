@@ -1,0 +1,62 @@
+package com.takia.catalyst_frame;
+
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+
+/**
+ * 触媒框架类方块的物品形式：内含物随物品保存，并在工具提示中显示内含物名称。
+ */
+public class CatalystFrameBlockItem extends BlockItem {
+    /** 内含物工具提示的语言键，参数为内含物的显示名称 */
+    public static final String TOOLTIP_CONTENT = "tooltip.catalyst_frame.content";
+
+    public CatalystFrameBlockItem(Block block, Item.Properties properties) {
+        super(block, properties);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
+            TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        Component content = CatalystFrameBlockEntity.getContentName(stack, context.registries());
+        if (content != null) {
+            tooltip.add(contentLine(content));
+        }
+    }
+
+    /**
+     * 内含物提示行：前缀的文字与颜色由语言文件控制，内含物名称统一为 §6 金色。
+     * 名称无法由语言文件着色（§ 只在同一文本片段内生效，而 %s 参数是独立片段）。
+     */
+    public static Component contentLine(Component content) {
+        return Component.translatable(TOOLTIP_CONTENT, content.copy().withStyle(ChatFormatting.GOLD));
+    }
+
+    /** 创造模式中键取方块时，把方块实体的内含物一并复制到物品上 */
+    public static ItemStack withContent(ItemStack stack, LevelReader level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof CatalystFrameBlockEntity frame) {
+            frame.saveToItem(stack, level.registryAccess());
+        }
+        return stack;
+    }
+
+    /**
+     * 中键取方块的物品栈：普通中键只取框架本体，潜行中键才把内含物一并复制到物品上，
+     * 便于在创造模式中分别取得空框架与带内含物的框架。
+     */
+    public static ItemStack cloneStack(ItemStack stack, LevelReader level, BlockPos pos, @Nullable Player player) {
+        return player != null && player.isShiftKeyDown() ? withContent(stack, level, pos) : stack;
+    }
+}

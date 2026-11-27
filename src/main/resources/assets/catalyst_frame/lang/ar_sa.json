@@ -1,0 +1,12 @@
+{
+  "itemGroup.catalyst_frame": "Create: Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "إطار محفّز",
+  "block.catalyst_frame.small_fan_catalyst_frame": "إطار محفّز صغير",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "لوح إطار محفّز",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "أنبوب إطار محفّز",
+
+  "tooltip.catalyst_frame.content": "§7المحتوى: %s",
+
+  "config.jade.plugin_catalyst_frame.content": "محتوى الإطار المحفّز"
+}

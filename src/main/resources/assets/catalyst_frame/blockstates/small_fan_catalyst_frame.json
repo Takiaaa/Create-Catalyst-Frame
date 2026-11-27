@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "catalyst_frame:block/small_fan_catalyst_frame"
+    }
+  }
+}

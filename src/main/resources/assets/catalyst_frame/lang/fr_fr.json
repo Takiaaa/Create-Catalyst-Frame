@@ -1,0 +1,12 @@
+{
+  "itemGroup.catalyst_frame": "Create : Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Cadre catalytique",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Petit cadre catalytique",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Panneau de cadre catalytique",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Conduit de cadre catalytique",
+
+  "tooltip.catalyst_frame.content": "§7Contenu : %s",
+
+  "config.jade.plugin_catalyst_frame.content": "Contenu du cadre catalytique"
+}

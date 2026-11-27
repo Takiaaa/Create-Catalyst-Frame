@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_duct"
+    },
+    "axis=z": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_duct",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_duct",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

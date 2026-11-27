@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_panel",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_panel",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_panel"
+    },
+    "facing=west": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_panel",
+      "y": 90
+    },
+    "facing=up": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_panel",
+      "x": 90
+    },
+    "facing=down": {
+      "model": "catalyst_frame:block/fan_catalyst_frame_panel",
+      "x": 270
+    }
+  }
+}

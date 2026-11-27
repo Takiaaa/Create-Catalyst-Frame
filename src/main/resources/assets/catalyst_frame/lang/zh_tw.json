@@ -1,0 +1,12 @@
+{
+  "itemGroup.catalyst_frame": "機械動力：觸媒框架",
+
+  "block.catalyst_frame.fan_catalyst_frame": "觸媒框架",
+  "block.catalyst_frame.small_fan_catalyst_frame": "小型觸媒框架",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "觸媒框架板",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "觸媒框架管",
+
+  "tooltip.catalyst_frame.content": "§7內容物：%s",
+
+  "config.jade.plugin_catalyst_frame.content": "觸媒框架內容物"
+}

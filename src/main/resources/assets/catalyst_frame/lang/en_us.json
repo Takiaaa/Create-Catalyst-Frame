@@ -1,0 +1,12 @@
+{
+  "itemGroup.catalyst_frame": "Create: Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Catalyst Frame",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Small Catalyst Frame",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Catalyst Frame Panel",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Catalyst Frame Duct",
+
+  "tooltip.catalyst_frame.content": "§7Contents: %s",
+
+  "config.jade.plugin_catalyst_frame.content": "Catalyst Frame Contents"
+}

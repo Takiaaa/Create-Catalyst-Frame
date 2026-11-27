@@ -1,0 +1,12 @@
+{
+  "itemGroup.catalyst_frame": "Create: Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Каталитическая рамка",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Малая каталитическая рамка",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Панель каталитической рамки",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Труба каталитической рамки",
+
+  "tooltip.catalyst_frame.content": "§7Содержимое: %s",
+
+  "config.jade.plugin_catalyst_frame.content": "Содержимое каталитической рамки"
+}

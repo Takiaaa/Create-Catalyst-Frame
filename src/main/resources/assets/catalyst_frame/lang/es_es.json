@@ -1,0 +1,12 @@
+{
+  "itemGroup.catalyst_frame": "Create: Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Marco catalítico",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Marco catalítico pequeño",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Panel de marco catalítico",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Conducto de marco catalítico",
+
+  "tooltip.catalyst_frame.content": "§7Contenido: %s",
+
+  "config.jade.plugin_catalyst_frame.content": "Contenido del marco catalítico"
+}
