@@ -1,10 +1,14 @@
 This is the **English** introduction; 前往 **[中文](README.md)** 介绍页。
 
+![logo.png](src/main/resources/logo.png)
+
 # Create: Catalyst Frame
 
 An addon mod for the [Create](https://github.com/Creators-of-Create/Create) fan:
 a Catalyst Frame can be filled with blocks carrying tags such as `#fan_processing_catalysts/*`,
 so that the frame itself takes over the catalyst function of fan processing.
+
+![img.png](img.png)
 
 ## Contents
 

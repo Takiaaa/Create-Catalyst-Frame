@@ -1,14 +1,18 @@
 本文为**中文**介绍；Links to the introduction in **[English](README_EN.md)**.
 
+![logo.png](src/main/resources/logo.png)
+
 # 机械动力：触媒框架 (Create: Catalyst Frame)
 
 一个为[机械动力（Create）](https://github.com/Creators-of-Create/Create)的鼓风机设计的附属模组：
 触媒框架，可以向内填充具备`#fan_processing_catalysts/*`等标签的方块，
 用以承担其鼓风机加工触媒的功能。
 
+![img.png](img.png)
+
 ## 内容
 
-模组制作了多种触媒框架的形状：
+本模组制作了多种形状的触媒框架：
 
 | 方块 | 说明                                         |
 | --- |----------------------------------------------|
