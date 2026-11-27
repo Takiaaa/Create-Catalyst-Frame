@@ -5,8 +5,8 @@
 	"ambientocclusion": false,
 	"render_type": "cutout",
 	"textures": {
-		"particle": "catalyst_frame:block/samll_fan_catalyst_frame",
-		"base": "catalyst_frame:block/samll_fan_catalyst_frame"
+		"particle": "catalyst_frame:block/small_fan_catalyst_frame",
+		"base": "catalyst_frame:block/small_fan_catalyst_frame"
 	},
 	"elements": [
 		{
