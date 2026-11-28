@@ -1,5 +1,8 @@
 package com.takia.catalyst_frame.client;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import javax.annotation.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -24,11 +27,15 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.RenderTypeHelper;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -65,6 +72,9 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
             box(0.9F, 2.0F, 2.0F, 1.1F, 14.0F, 14.0F),
             box(14.9F, 2.0F, 2.0F, 15.1F, 14.0F, 14.0F),
     };
+
+    /** 方块 → 方块实体类型缓存（值可为 null，用 {@code containsKey} 区分“未查过”与“查过但没有”） */
+    private static final Map<Block, BlockEntityType<?>> BLOCK_ENTITY_TYPES = new HashMap<>();
 
     /** 以 1/16 方块为单位给出空腔范围，返回 [minX,minY,minZ,maxX,maxY,maxZ] 的 0~1 相对坐标 */
     private static float[] box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
@@ -216,8 +226,7 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
             PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         if (content.getRenderShape() != RenderShape.MODEL) {
-            dispatcher.renderSingleBlock(content, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY,
-                    ModelData.EMPTY, null);
+            renderBlockEntityContent(content, level, pos, poseStack, bufferSource, packedLight);
             return;
         }
         // 与 renderSingleBlock 一致地取方块染色，让草方块这类带 tint 的内容物颜色正确
@@ -232,6 +241,53 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
                     bufferSource.getBuffer(RenderTypeHelper.getEntityRenderType(renderType, false)), content, model,
                     red, green, blue, packedLight, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, renderType);
         }
+    }
+
+    /**
+     * 头颅、箱子、告示牌、床这类方块没有方块模型，外观完全由方块实体渲染器绘制
+     * （渲染形状为 {@link RenderShape#INVISIBLE} 或 {@link RenderShape#ENTITYBLOCK_ANIMATED}）。
+     * 这里按内含方块状态临时构造一个方块实体，交给原版渲染器绘制，内含物才不会是一片空白。
+     * 只处理非 MODEL 形状：MODEL 形状的方块已有模型，再叠加方块实体渲染器会重复绘制，
+     * 甚至把信标光束这类跨方块的效果画进框架里。
+     */
+    private static void renderBlockEntityContent(BlockState content, @Nullable Level level, @Nullable BlockPos pos,
+            PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        BlockEntityType<?> type = blockEntityTypeOf(content);
+        if (type == null) {
+            return;
+        }
+        BlockEntity blockEntity = type.create(pos != null ? pos : BlockPos.ZERO, content);
+        if (blockEntity == null) {
+            return;
+        }
+        if (level != null) {
+            blockEntity.setLevel(level);
+        }
+        BlockEntityRenderer<BlockEntity> renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher()
+                .getRenderer(blockEntity);
+        if (renderer == null) {
+            return;
+        }
+        // 内含物没有真正的动画状态，部分进度统一取 0
+        renderer.render(blockEntity, 0.0F, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
+    }
+
+    /** 查找方块对应的方块实体类型，结果按方块缓存，避免每帧遍历注册表 */
+    @Nullable
+    private static BlockEntityType<?> blockEntityTypeOf(BlockState content) {
+        Block block = content.getBlock();
+        if (BLOCK_ENTITY_TYPES.containsKey(block)) {
+            return BLOCK_ENTITY_TYPES.get(block);
+        }
+        BlockEntityType<?> found = null;
+        for (BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+            if (type.isValid(content)) {
+                found = type;
+                break;
+            }
+        }
+        BLOCK_ENTITY_TYPES.put(block, found);
+        return found;
     }
 
     /**
