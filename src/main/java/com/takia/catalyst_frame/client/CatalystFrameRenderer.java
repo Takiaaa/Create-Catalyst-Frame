@@ -1,11 +1,17 @@
 package com.takia.catalyst_frame.client;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerRenderer;
 import com.takia.catalyst_frame.CatalystFrame;
@@ -21,23 +27,27 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.RenderTypeHelper;
+import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -76,6 +86,33 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
     /** 方块 → 方块实体类型缓存（值可为 null，用 {@code containsKey} 区分“未查过”与“查过但没有”） */
     private static final Map<Block, BlockEntityType<?>> BLOCK_ENTITY_TYPES = new HashMap<>();
 
+    /** 内含方块状态 → 临时方块实体缓存，见 {@link #contentBlockEntityOf}；值为 null 表示该方块没有可用的方块实体 */
+    private static final Map<BlockState, BlockEntity> CONTENT_BLOCK_ENTITIES = new HashMap<>();
+
+    /** 方块实体渲染失败的方块状态：记录后不再重试，避免每帧抛异常 */
+    private static final Set<BlockState> CONTENT_RENDER_FAILURES = new HashSet<>();
+
+    /**
+     * 内含方块状态 → 模型、渲染类型与逐面处理后的面列表缓存。取值绑定当时的 {@link BakedModel} 实例，
+     * 资源包/模型重载后模型实例会变，校验失败即重新计算，因此无需额外注册重载回调。
+     * 缓存的意义是避免每个空腔每帧都调用 {@code getRenderTypes}/{@code getQuads} 并重复复制面。
+     */
+    private static final Map<BlockState, ContentRenderTypes> CONTENT_RENDER_TYPES = new HashMap<>();
+
+    /**
+     * 物品渲染（无世界上下文）时的默认染色缓存。颜色只取决于方块状态，可以安全复用；
+     * 世界渲染的染色取决于生物群系（草、树叶随位置变化），不走这个缓存。
+     */
+    private static final Map<BlockState, Integer> DEFAULT_TINTS = new HashMap<>();
+
+    /** 复用的随机源：取渲染类型要求传入随机源，固定种子保证结果稳定，复用则省掉每帧一次分配 */
+    private static final RandomSource RENDER_TYPE_RANDOM = RandomSource.create(42L);
+
+    /** 某个方块状态的模型、对应的方块渲染类型集合，以及各渲染类型下已经处理好的面列表 */
+    private record ContentRenderTypes(BakedModel model, ChunkRenderTypeSet types,
+            Map<RenderType, List<BakedQuad>> quads) {
+    }
+
     /** 以 1/16 方块为单位给出空腔范围，返回 [minX,minY,minZ,maxX,maxY,maxZ] 的 0~1 相对坐标 */
     private static float[] box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
         return new float[] { minX / 16.0F, minY / 16.0F, minZ / 16.0F, maxX / 16.0F, maxY / 16.0F, maxZ / 16.0F };
@@ -94,8 +131,9 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
         poseStack.pushPose();
         // 板与管在 blockstate 中按朝向/轴向旋转，方块实体渲染器不感知该旋转，需要在此补上
         rotateToModel(blockEntity.getBlockState(), poseStack);
-        renderContent(blockEntity.getFluidContent(), blockEntity.getBlockContent(), cavities, blockEntity.getLevel(),
-                blockEntity.getBlockPos(), poseStack, bufferSource, packedLight, blockEntity.hashCode());
+        renderContent(blockEntity.getFluidContentForRender(), blockEntity.getBlockContent(), cavities,
+                blockEntity.getLevel(), blockEntity.getBlockPos(), poseStack, bufferSource, packedLight,
+                blockEntity.hashCode());
         poseStack.popPose();
     }
 
@@ -178,6 +216,7 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
         if (content == null || content.isAir()) {
             return;
         }
+        content = constantOrientation(content);
         int light = lightOfContent(content, level, pos, packedLight);
         for (float[] cavity : cavities) {
             poseStack.pushPose();
@@ -187,7 +226,7 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
             poseStack.scale(cavity[3] - cavity[0], cavity[4] - cavity[1], cavity[5] - cavity[2]);
             poseStack.translate(-0.5F, -0.5F, -0.5F);
             renderContentBlock(content, level, pos, poseStack, bufferSource, light);
-            renderBlazeBurnerBlaze(content, level, poseStack, bufferSource, seed);
+            renderBurnerContent(content, level, poseStack, bufferSource, light, seed);
             poseStack.popPose();
         }
     }
@@ -217,30 +256,90 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
     }
 
     /**
-     * 绘制内含方块。世界与物品统一走 {@link ModelBlockRenderer#renderModel}：
-     * 该通道既不做环境光遮蔽，也不按面朝向做方向性明暗，内含物因此保持通体亮度。
-     * 之前世界渲染用的 {@link ModelBlockRenderer#tesselateWithoutAO} 虽然关闭了环境光遮蔽，
-     * 但内部仍会通过 {@code level.getShade} 把侧面与底面压暗，看起来就是一层阴影。
+     * 绘制内含方块。世界与物品都逐面自己提交顶点，走方块自身的渲染通道（{@code rendertype_solid}/{@code cutout} 等），
+     * 不用实体类渲染通道。原因是实体类通道的着色器会用 {@code minecraft_mix_light} 按顶点法线做方向性明暗，
+     * 朝下的面被压到 0.4 亮度，看起来就是一层阴影；这套明暗只认顶点法线，完全不看模型里的 {@code shade} 标记。
+     * 更不能靠改 {@link BakedQuad#getDirection()} 来换法线：NeoForge 在烘焙时已把真实几何法线写进顶点数据，
+     * {@code putBulkData} 会用它覆盖掉由朝向推导出的法线，改了也不生效。
+     * 方块通道的着色器只乘光贴图、不做方向性明暗，因此这里按原版 {@code ModelBlockRenderer} 的做法，
+     * 把明暗系数 {@code level.getShade} 直接乘进顶点颜色：{@code shade=false} 的面系数恒为 1，阴影彻底消失，
+     * {@code shade=true} 的面与放在世界里的方块观感一致。物品渲染没有世界上下文，沿用物品的统一光照。
      */
     private static void renderContentBlock(BlockState content, @Nullable Level level, @Nullable BlockPos pos,
             PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         if (content.getRenderShape() != RenderShape.MODEL) {
-            renderBlockEntityContent(content, level, pos, poseStack, bufferSource, packedLight);
+            renderBlockEntityContent(content, level, poseStack, bufferSource, packedLight);
             return;
         }
-        // 与 renderSingleBlock 一致地取方块染色，让草方块这类带 tint 的内容物颜色正确
-        int tint = Minecraft.getInstance().getBlockColors().getColor(content, level, pos, 0);
+        // 与 renderSingleBlock 一致地取方块染色，让草方块这类带 tint 的内容物颜色正确。
+        // 有世界上下文时颜色取决于生物群系，必须逐次计算；没有世界上下文（物品栏）时颜色只由方块状态决定，可缓存
+        int tint;
+        if (level == null || pos == null) {
+            Integer cachedTint = DEFAULT_TINTS.get(content);
+            if (cachedTint == null) {
+                cachedTint = Minecraft.getInstance().getBlockColors().getColor(content, null, null, 0);
+                DEFAULT_TINTS.put(content, cachedTint);
+            }
+            tint = cachedTint;
+        } else {
+            tint = Minecraft.getInstance().getBlockColors().getColor(content, level, pos, 0);
+        }
         float red = (tint >> 16 & 0xFF) / 255.0F;
         float green = (tint >> 8 & 0xFF) / 255.0F;
         float blue = (tint & 0xFF) / 255.0F;
-        ModelBlockRenderer modelRenderer = dispatcher.getModelRenderer();
-        BakedModel model = dispatcher.getBlockModel(content);
-        for (RenderType renderType : model.getRenderTypes(content, RandomSource.create(42L), ModelData.EMPTY)) {
-            modelRenderer.renderModel(poseStack.last(),
-                    bufferSource.getBuffer(RenderTypeHelper.getEntityRenderType(renderType, false)), content, model,
-                    red, green, blue, packedLight, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, renderType);
+        ContentRenderTypes cached = contentRenderTypesOf(content, dispatcher.getBlockModel(content));
+        PoseStack.Pose pose = poseStack.last();
+        for (RenderType renderType : cached.types()) {
+            VertexConsumer consumer = bufferSource.getBuffer(renderType);
+            for (BakedQuad quad : cached.quads().get(renderType)) {
+                // 与 renderModel 的 renderQuadList 一致：只有带 tint 的面才乘方块染色，其余面颜色为纯白。
+                // 再乘上原版的明暗系数：shade=false 时为 1.0，shade=true 时按朝向取 0.5/0.6/0.8/1.0
+                float shade = level == null ? 1.0F : level.getShade(quad.getDirection(), quad.isShade());
+                float quadRed = (quad.isTinted() ? Mth.clamp(red, 0.0F, 1.0F) : 1.0F) * shade;
+                float quadGreen = (quad.isTinted() ? Mth.clamp(green, 0.0F, 1.0F) : 1.0F) * shade;
+                float quadBlue = (quad.isTinted() ? Mth.clamp(blue, 0.0F, 1.0F) : 1.0F) * shade;
+                consumer.putBulkData(pose, quad, quadRed, quadGreen, quadBlue, 1.0F, packedLight,
+                        OverlayTexture.NO_OVERLAY);
+            }
         }
+    }
+
+    /**
+     * 内含方块的模型、渲染类型集合与逐面处理后的面列表：按方块状态缓存，并校验模型实例是否仍是当前模型。
+     * 资源包或模型重载后 {@link BakedModel} 会被替换，此时校验失败、重新计算，缓存自然失效。
+     */
+    private static ContentRenderTypes contentRenderTypesOf(BlockState content, BakedModel model) {
+        ContentRenderTypes cached = CONTENT_RENDER_TYPES.get(content);
+        if (cached != null && cached.model() == model) {
+            return cached;
+        }
+        // 固定种子，使带权重/多部件的模型每次选出的渲染类型一致
+        RENDER_TYPE_RANDOM.setSeed(42L);
+        ChunkRenderTypeSet types = model.getRenderTypes(content, RENDER_TYPE_RANDOM, ModelData.EMPTY);
+        Map<RenderType, List<BakedQuad>> quads = new HashMap<>();
+        for (RenderType renderType : types) {
+            quads.put(renderType, collectQuads(content, model, renderType));
+        }
+        ContentRenderTypes computed = new ContentRenderTypes(model, types, Map.copyOf(quads));
+        CONTENT_RENDER_TYPES.put(content, computed);
+        return computed;
+    }
+
+    /**
+     * 取该渲染类型下某个方块状态的全部面，顺序与 {@link ModelBlockRenderer#renderModel} 一致：
+     * 先六个朝向，再无朝向。
+     */
+    private static List<BakedQuad> collectQuads(BlockState content, BakedModel model, RenderType renderType) {
+        List<BakedQuad> quads = new ArrayList<>();
+        RandomSource random = RandomSource.create(42L);
+        for (Direction direction : Direction.values()) {
+            random.setSeed(42L);
+            quads.addAll(model.getQuads(content, direction, random, ModelData.EMPTY, renderType));
+        }
+        random.setSeed(42L);
+        quads.addAll(model.getQuads(content, null, random, ModelData.EMPTY, renderType));
+        return List.copyOf(quads);
     }
 
     /**
@@ -250,26 +349,66 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
      * 只处理非 MODEL 形状：MODEL 形状的方块已有模型，再叠加方块实体渲染器会重复绘制，
      * 甚至把信标光束这类跨方块的效果画进框架里。
      */
-    private static void renderBlockEntityContent(BlockState content, @Nullable Level level, @Nullable BlockPos pos,
+    private static void renderBlockEntityContent(BlockState content, @Nullable Level level,
             PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        BlockEntityType<?> type = blockEntityTypeOf(content);
-        if (type == null) {
+        if (CONTENT_RENDER_FAILURES.contains(content)) {
             return;
         }
-        BlockEntity blockEntity = type.create(pos != null ? pos : BlockPos.ZERO, content);
+        BlockEntity blockEntity = contentBlockEntityOf(content);
         if (blockEntity == null) {
             return;
         }
-        if (level != null) {
-            blockEntity.setLevel(level);
+        BlockEntityRenderer<BlockEntity> renderer;
+        try {
+            renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(blockEntity);
+        } catch (Throwable ignored) {
+            CONTENT_RENDER_FAILURES.add(content);
+            return;
         }
-        BlockEntityRenderer<BlockEntity> renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher()
-                .getRenderer(blockEntity);
         if (renderer == null) {
             return;
         }
-        // 内含物没有真正的动画状态，部分进度统一取 0
-        renderer.render(blockEntity, 0.0F, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
+        // 渲染器需要世界上下文（燃烧室系渲染器还会拿方块实体的哈希做动画相位），
+        // 但缓存的临时方块实体不能长期持有世界引用，否则退出存档后整个客户端世界无法释放，
+        // 因此只在绘制期间挂上世界，画完立即摘掉
+        blockEntity.setLevel(level);
+        try {
+            // 内含物没有真正的动画状态，部分进度统一取 0
+            renderer.render(blockEntity, 0.0F, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
+        } catch (Throwable ignored) {
+            // 部分方块实体渲染器会直接访问 blockEntity.getLevel()，物品渲染（level 为 null）时可能抛空指针；
+            // 第三方渲染器也可能因版本不匹配抛 LinkageError。这里兜住并记为失败，避免每帧刷异常或反复半截绘制
+            CONTENT_RENDER_FAILURES.add(content);
+        } finally {
+            blockEntity.setLevel(null);
+        }
+    }
+
+    /**
+     * 内含方块对应的临时方块实体，按方块状态复用同一个实例。
+     *
+     * <p>每次绘制都新建实例的话，它的 identity hash 每帧都不一样，而 Create 的燃烧室系渲染器
+     * （烈焰人、雪傀儡冷冻室）把该哈希当作动画的相位偏移，逐帧变化的相位会让浮动变成高频抖动，
+     * 看起来就像动画被加速。复用实例后相位与普通方块一样固定，动画回到正常速度。
+     */
+    @Nullable
+    private static BlockEntity contentBlockEntityOf(BlockState content) {
+        if (CONTENT_BLOCK_ENTITIES.containsKey(content)) {
+            return CONTENT_BLOCK_ENTITIES.get(content);
+        }
+        BlockEntity blockEntity = null;
+        try {
+            BlockEntityType<?> type = blockEntityTypeOf(content);
+            if (type != null) {
+                // 方块实体构造函数来自第三方模组，可能在构造时注册渲染资源或写静态表，存在抛异常的可能；
+                // 兜住后按“无方块实体”缓存，避免每帧重复构造、也避免把客户端带崩
+                blockEntity = type.create(BlockPos.ZERO, content);
+            }
+        } catch (Throwable ignored) {
+            blockEntity = null;
+        }
+        CONTENT_BLOCK_ENTITIES.put(content, blockEntity);
+        return blockEntity;
     }
 
     /** 查找方块对应的方块实体类型，结果按方块缓存，避免每帧遍历注册表 */
@@ -293,10 +432,21 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
     /**
      * 烈焰人燃烧室的方块模型（blaze_cage.obj）只包含铁笼本体，其中的烈焰人由方块实体渲染器单独绘制。
      * 因此作为内容物时也要补上这一层，否则只会看到一个空笼子。
+     *
+     * <p>复用燃烧室方块形状的其它方块（如 Fluid Logistics 的雪傀儡冷冻室）也是同样的结构：
+     * 铁笼来自方块模型，里面的生物由它自己的方块实体渲染器绘制。这类方块不能套用烈焰人的绘制，
+     * 否则会把雪傀儡画成烈焰人，改为交给通用方块实体渲染处理。
      */
-    private static void renderBlazeBurnerBlaze(BlockState content, @Nullable Level level, PoseStack poseStack,
-            MultiBufferSource bufferSource, int seed) {
+    private static void renderBurnerContent(BlockState content, @Nullable Level level,
+            PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int seed) {
         if (!(content.getBlock() instanceof BlazeBurnerBlock)) {
+            return;
+        }
+        if (!AllBlocks.BLAZE_BURNER.has(content)) {
+            // 没有方块模型的同类方块已经在 renderContentBlock 里走过方块实体渲染，避免重复绘制
+            if (content.getRenderShape() == RenderShape.MODEL) {
+                renderBlockEntityContent(content, level, poseStack, bufferSource, packedLight);
+            }
             return;
         }
         BlazeBurnerBlock.HeatLevel heatLevel = BlazeBurnerBlock.getHeatLevelOf(content);
@@ -306,5 +456,31 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
         // 直接复用 Create 自己的绘制逻辑，SMOULDERING 对应 BLAZE_INERT（蜷缩的烈焰人）模型
         BlazeBurnerRenderer.renderShared(poseStack, null, bufferSource, level, content, heatLevel, 0.0F, 0.0F,
                 heatLevel.isAtLeast(BlazeBurnerBlock.HeatLevel.FADING), false, null, seed);
+    }
+
+    /**
+     * 把燃烧室系内含物的朝向归到方块默认朝向，使外观相对框架恒定。
+     *
+     * <p>烈焰人燃烧室在这里固定按角度 0 绘制（{@code renderShared} 的水平角参数写死为 0），
+     * 与状态无关；而雪傀儡冷冻室这类子类走方块实体渲染，其头部角度在方块实体构造时取自
+     * 方块状态的 {@code FACING}（{@code (horizontalAngle(FACING) + 180) % 360}）。
+     * 物品插入框架时状态里带着玩家当时的朝向，冷冻室因此会“记住”插入方向、相对框架的朝向不固定。
+     * 这里统一改回默认朝向：默认 NORTH 对应的角度恰好是 0，与烈焰人的固定角度一致，
+     * 两类内容物都以同一角度相对框架固定。默认朝向对冷冻室这种没有 facing 变体模型的方块
+     * 不会改变铁笼本身的外观，只影响内部生物的朝向。
+     *
+     * <p>只在渲染时归一，不改写存档里的状态，因此旧存档中已经存下朝向的内含物也能立即纠正。
+     */
+    private static BlockState constantOrientation(BlockState content) {
+        if (!(content.getBlock() instanceof BlazeBurnerBlock)
+                || !content.hasProperty(HorizontalDirectionalBlock.FACING)) {
+            return content;
+        }
+        Direction defaultFacing = content.getBlock().defaultBlockState()
+                .getValue(HorizontalDirectionalBlock.FACING);
+        if (content.getValue(HorizontalDirectionalBlock.FACING) == defaultFacing) {
+            return content;
+        }
+        return content.setValue(HorizontalDirectionalBlock.FACING, defaultFacing);
     }
 }
