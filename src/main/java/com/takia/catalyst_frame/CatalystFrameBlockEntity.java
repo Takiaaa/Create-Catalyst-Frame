@@ -74,6 +74,9 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
     @Nullable
     private BlockState catalystBlock;
     private FluidStack catalystFluid = FluidStack.EMPTY;
+    /** 内含物命中的全部处理类型，按优先级从高到低排列 */
+    private List<FanProcessingType> processingTypes = List.of();
+    /** 交给气流使用的类型：单个命中时就是它本身，多个命中时是打包后的合成类型 */
     @Nullable
     private FanProcessingType processingType;
     /** 解析处理类型时所用的标签代次，标签重载后据此重新解析 */
@@ -106,6 +109,15 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
         return this.catalystFluid.copy();
     }
 
+    /**
+     * 渲染专用的流体内含物读取：直接返回内部实例，不拷贝。
+     * 渲染每帧都要读一次，而 {@link #getFluidContent()} 每次都新建一个 {@link FluidStack}，
+     * 在大量框架方块可见时是纯浪费。调用方只可读取，不得修改返回的实例。
+     */
+    public FluidStack getFluidContentForRender() {
+        return this.catalystFluid;
+    }
+
     /** 当前内含物所对应的鼓风机处理类型，没有有效内含物时为 null */
     @Nullable
     public FanProcessingType getProcessingType() {
@@ -113,6 +125,14 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
             this.refreshProcessingType();
         }
         return this.processingType;
+    }
+
+    /** 当前内含物命中的全部处理类型，按优先级从高到低排列，没有有效内含物时为空列表 */
+    public List<FanProcessingType> getProcessingTypes() {
+        if (this.level != null && this.resolvedGeneration != FanCatalystTags.generation()) {
+            this.refreshProcessingType();
+        }
+        return this.processingTypes;
     }
 
     /** 内含物的显示名称，没有内含物时为 null */
@@ -137,9 +157,13 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
      * 内含方块状态对应的物品栈。烈焰人燃烧室不能用 {@code Block#asItem()}：
      * 该方块注册的物品恒为存有烈焰人的版本，空的燃烧室必须映射到 {@code empty_blaze_burner}
      * （正常情况下空的燃烧室无法放入框架，此分支用于兼容已保存的数据）。
+     *
+     * <p>这里只认 Create 自己的燃烧室方块：{@code BlazeBurnerBlock} 是公开的父类，
+     * 别的模组（如 Fluid Logistics 的雪傀儡冷冻室）会继承它并复用热量属性，
+     * 但物品与热量含义各不相同，不能用燃烧室的映射规则。
      */
     public static ItemStack itemForContent(BlockState state) {
-        if (state.getBlock() instanceof BlazeBurnerBlock) {
+        if (AllBlocks.BLAZE_BURNER.has(state)) {
             if (BlazeBurnerBlock.getHeatLevelOf(state) == BlazeBurnerBlock.HeatLevel.NONE) {
                 return AllItems.EMPTY_BLAZE_BURNER.asStack();
             }
@@ -208,13 +232,17 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
     }
 
     private void refreshProcessingType() {
+        List<FanProcessingType> resolved;
         if (!this.catalystFluid.isEmpty()) {
-            this.processingType = resolveFluidType(this.catalystFluid.getFluid(), this.level, this.worldPosition);
+            resolved = resolveFluidTypes(this.catalystFluid.getFluid(), this.level, this.worldPosition);
         } else if (this.catalystBlock != null) {
-            this.processingType = resolveBlockType(this.catalystBlock, this.level, this.worldPosition);
+            resolved = resolveBlockTypes(this.catalystBlock, this.level, this.worldPosition);
         } else {
-            this.processingType = null;
+            resolved = List.of();
         }
+        // 只保留优先级最高的前若干个类型：命中数量越多，每件物品的判定与配方查询越贵
+        this.processingTypes = MultiCatalystType.limit(resolved);
+        this.processingType = combine(this.processingTypes);
         if (this.level != null) {
             this.resolvedGeneration = FanCatalystTags.generation();
         }
@@ -223,47 +251,74 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
     // ------------------------------------------------------------ 处理类型解析
 
     /**
-     * 解析方块内含物的处理类型。{@code level}/{@code pos} 用于首次探测鼓风机的触媒标签，
-     * 为空时退化为按标签名推断。
+     * 把命中类型打包成气流可用的单个类型：无命中为 null，单命中直接返回，
+     * 多命中时返回 {@link MultiCatalystType}，使方块同时具备全部触媒功能。
      */
     @Nullable
-    public static FanProcessingType resolveBlockType(BlockState state, @Nullable Level level, BlockPos pos) {
+    public static FanProcessingType combine(List<FanProcessingType> types) {
+        if (types.isEmpty()) {
+            return null;
+        }
+        if (types.size() == 1) {
+            return types.get(0);
+        }
+        return new MultiCatalystType(types);
+    }
+
+    /**
+     * 解析方块内含物命中的全部处理类型，按优先级从高到低排列。
+     * {@code level}/{@code pos} 用于首次探测鼓风机的触媒判定，为空时退化为按标签名推断。
+     */
+    public static List<FanProcessingType> resolveBlockTypes(BlockState state, @Nullable Level level, BlockPos pos) {
         // 烈焰人燃烧室的处理类型取决于热量等级：空的（NONE）不构成触媒，
-        // 闷烧（SMOULDERING）对应烟熏，更高温度对应熔炼（与 Create 的判定一致）
-        if (state.getBlock() instanceof BlazeBurnerBlock) {
-            return switch (BlazeBurnerBlock.getHeatLevelOf(state)) {
+        // 闷烧（SMOULDERING）对应烟熏，更高温度对应熔炼（与 Create 的判定一致）。
+        // 只认 Create 自己的燃烧室方块，其它继承 BlazeBurnerBlock 的方块（如雪傀儡冷冻室）
+        // 热量含义不同，必须继续走标签/判定探测，否则会被错误地解析成烟熏或熔炼
+        if (AllBlocks.BLAZE_BURNER.has(state)) {
+            FanProcessingType type = switch (BlazeBurnerBlock.getHeatLevelOf(state)) {
                 case NONE -> null;
                 case SMOULDERING -> AllFanProcessingTypes.SMOKING;
                 default -> AllFanProcessingTypes.BLASTING;
             };
+            return type == null ? List.of() : List.of(type);
         }
         List<TagKey<Block>> tags = state.getTags().toList();
+        List<FanProcessingType> result = new ArrayList<>();
         // 冷冻触媒（如细雪、冰）通常只写在 passive_block_freezers 方块标签下，
         // 并不在 Create 原生的 fan_processing_catalysts 标签中，因此优先单独匹配
-        FanProcessingType freezer = resolveFreezerType(tags);
-        if (freezer != null) {
-            return freezer;
+        addIfAbsent(result, resolveFreezerType(tags));
+        addAllIfAbsent(result, resolveTypes(tags, level, pos));
+        // 完全没有标签、只在判定逻辑里按方块（或方块状态）判定的触媒（如雪傀儡冷冻室）：
+        // 把探测位置伪装成该方块后跑一遍判定，命中即视为该方块是该类型的触媒
+        if (level != null) {
+            addAllIfAbsent(result, FanCatalystTags.probeBlock(level, pos, state));
         }
-        return resolveType(tags, level, pos);
+        sortByPriority(result);
+        return result;
     }
 
-    @Nullable
-    public static FanProcessingType resolveFluidType(Fluid fluid, @Nullable Level level, BlockPos pos) {
+    /**
+     * 解析流体内含物命中的全部处理类型，按优先级从高到低排列。
+     */
+    public static List<FanProcessingType> resolveFluidTypes(Fluid fluid, @Nullable Level level, BlockPos pos) {
         List<TagKey<Fluid>> tags = fluid.defaultFluidState().getTags().toList();
+        List<FanProcessingType> result = new ArrayList<>();
         // 染料流体（c:dyes/xx）只用于染色，不与其它触媒标签混用，因此优先匹配
-        FanProcessingType dyeing = resolveDyeType(tags);
-        if (dyeing != null) {
-            return dyeing;
-        }
-        FanProcessingType freezer = resolveFreezerType(tags);
-        if (freezer == null) {
+        addIfAbsent(result, resolveDyeType(tags));
+        addIfAbsent(result, resolveFreezerType(tags));
+        if (result.isEmpty()) {
             // 流体方块（如细雪）的冷冻标签写在方块上，因此还要检查流体对应的方块状态
-            freezer = resolveFreezerType(fluid.defaultFluidState().createLegacyBlock().getTags().toList());
+            addIfAbsent(result, resolveFreezerType(fluid.defaultFluidState().createLegacyBlock().getTags().toList()));
         }
-        if (freezer != null) {
-            return freezer;
-        }
-        return resolveType(tags, level, pos);
+        addAllIfAbsent(result, resolveTypes(tags, level, pos));
+        sortByPriority(result);
+        return result;
+    }
+
+    /** 统一按优先级从高到低排列，保证合成类型的主类型与 Create 的判定顺序一致 */
+    private static void sortByPriority(List<FanProcessingType> types) {
+        types.sort(Comparator.comparingInt(FanProcessingType::getPriority)
+                .reversed());
     }
 
     /**
@@ -271,16 +326,47 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
      * 因此第三方模组即使不按 {@code fan_processing_catalysts/xx} 命名标签也能被识别；
      * 标签尚未探测时退化为按标签名推断。
      */
-    @Nullable
-    public static FanProcessingType resolveType(List<? extends TagKey<?>> tags, @Nullable Level level, BlockPos pos) {
+    public static List<FanProcessingType> resolveTypes(List<? extends TagKey<?>> tags, @Nullable Level level,
+            BlockPos pos) {
         if (level != null) {
             FanCatalystTags.discover(level, pos);
         }
-        FanProcessingType fromFanLogic = FanCatalystTags.findType(tags);
-        if (fromFanLogic != null) {
+        List<FanProcessingType> fromFanLogic = FanCatalystTags.findTypes(tags);
+        if (!fromFanLogic.isEmpty()) {
             return fromFanLogic;
         }
-        return resolveTypeByTagName(tags);
+        FanProcessingType byTagName = resolveTypeByTagName(tags);
+        return byTagName == null ? List.of() : List.of(byTagName);
+    }
+
+    /** 单个处理类型的便捷解析：取优先级最高的命中类型 */
+    @Nullable
+    public static FanProcessingType resolveBlockType(BlockState state, @Nullable Level level, BlockPos pos) {
+        return combine(resolveBlockTypes(state, level, pos));
+    }
+
+    /** 单个处理类型的便捷解析：取优先级最高的命中类型 */
+    @Nullable
+    public static FanProcessingType resolveFluidType(Fluid fluid, @Nullable Level level, BlockPos pos) {
+        return combine(resolveFluidTypes(fluid, level, pos));
+    }
+
+    /** 单个处理类型的便捷解析：取优先级最高的命中类型 */
+    @Nullable
+    public static FanProcessingType resolveType(List<? extends TagKey<?>> tags, @Nullable Level level, BlockPos pos) {
+        return combine(resolveTypes(tags, level, pos));
+    }
+
+    private static void addIfAbsent(List<FanProcessingType> types, @Nullable FanProcessingType type) {
+        if (type != null && !types.contains(type)) {
+            types.add(type);
+        }
+    }
+
+    private static void addAllIfAbsent(List<FanProcessingType> types, List<FanProcessingType> others) {
+        for (FanProcessingType type : others) {
+            addIfAbsent(types, type);
+        }
     }
 
     /**

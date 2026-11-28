@@ -4,8 +4,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AirCurrentMixin",
+    "BlockEntryMixin",
     "FanProcessingMixin",
     "HolderReferenceMixin",
+    "LevelMixin",
     "SchematicannonMixin"
   ],
   "injectors": {

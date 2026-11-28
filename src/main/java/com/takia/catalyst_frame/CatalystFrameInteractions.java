@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SolidBucketItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -50,7 +51,7 @@ public final class CatalystFrameInteractions {
         if (frame.hasContent()) {
             return extractWithItem(stack, level, pos, player, hand, frame);
         }
-        return insertWithItem(stack, level, pos, player, hand, frame);
+        return insertWithItem(stack, level, pos, player, hand, hitResult, frame);
     }
 
     /**
@@ -124,7 +125,7 @@ public final class CatalystFrameInteractions {
     }
 
     private static ItemInteractionResult insertWithItem(ItemStack stack, Level level, BlockPos pos, Player player,
-            InteractionHand hand, CatalystFrameBlockEntity frame) {
+            InteractionHand hand, BlockHitResult hitResult, CatalystFrameBlockEntity frame) {
         // 细雪桶这类“装方块”的桶：SolidBucketItem 继承自 BlockItem，必须先判断
         if (stack.getItem() instanceof SolidBucketItem solidBucket) {
             BlockState content = solidBucket.getBlock().defaultBlockState();
@@ -157,7 +158,7 @@ public final class CatalystFrameInteractions {
         }
         // 普通方块物品
         if (stack.getItem() instanceof BlockItem blockItem) {
-            BlockState content = blockStateFor(blockItem, stack);
+            BlockState content = blockStateFor(blockItem, stack, new BlockPlaceContext(player, hand, stack, hitResult));
             if (!content.isAir() && CatalystFrameBlockEntity.resolveBlockType(content, level, pos) != null) {
                 if (!level.isClientSide) {
                     frame.setBlockContent(content);
@@ -230,16 +231,27 @@ public final class CatalystFrameInteractions {
      * 若直接使用默认状态，含烈焰人的燃烧室会被当成空燃烧室而无法提供加工效果，
      * 因此这里按物品是否存有烈焰人显式赋值：有烈焰人 → {@code SMOULDERING}（烟熏），
      * 空的燃烧室 → {@code NONE}，此时解析不到处理类型，因而无法放入。
+     *
+     * <p>复用热量属性的其它方块（如 Fluid Logistics 的雪傀儡冷冻室）物品并不带烈焰人，
+     * 而是由物品自己的 {@code getStateForPlacement} 决定放置状态（存有雪傀儡时同为
+     * {@code SMOULDERING}）。这里用右键放置的上下文向物品索取放置状态，
+     * 拿不到时退回默认状态，避免把有内容的冷冻室当成空的。
      */
-    private static BlockState blockStateFor(BlockItem blockItem, ItemStack stack) {
+    private static BlockState blockStateFor(BlockItem blockItem, ItemStack stack, BlockPlaceContext context) {
         BlockState content = blockItem.getBlock().defaultBlockState();
-        if (stack.getItem() instanceof BlazeBurnerBlockItem burner
-                && content.hasProperty(BlazeBurnerBlock.HEAT_LEVEL)) {
-            content = content.setValue(BlazeBurnerBlock.HEAT_LEVEL,
+        if (!content.hasProperty(BlazeBurnerBlock.HEAT_LEVEL)) {
+            return content;
+        }
+        if (stack.getItem() instanceof BlazeBurnerBlockItem burner) {
+            return content.setValue(BlazeBurnerBlock.HEAT_LEVEL,
                     burner.hasCapturedBlaze() ? BlazeBurnerBlock.HeatLevel.SMOULDERING
                             : BlazeBurnerBlock.HeatLevel.NONE);
         }
-        return content;
+        BlockState placed = blockItem.getBlock().getStateForPlacement(context);
+        if (placed == null || placed.isAir() || !placed.hasProperty(BlazeBurnerBlock.HEAT_LEVEL)) {
+            return content;
+        }
+        return placed;
     }
 
     /** 查找能把该方块装进桶的物品（例如细雪桶），没有则返回空气 */
