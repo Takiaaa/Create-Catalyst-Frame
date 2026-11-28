@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Stream;
 
 import javax.annotation.Nullable;
 
@@ -37,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -76,6 +76,8 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
     private FluidStack catalystFluid = FluidStack.EMPTY;
     @Nullable
     private FanProcessingType processingType;
+    /** 解析处理类型时所用的标签代次，标签重载后据此重新解析 */
+    private int resolvedGeneration = -1;
 
     public CatalystFrameBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -107,6 +109,9 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
     /** 当前内含物所对应的鼓风机处理类型，没有有效内含物时为 null */
     @Nullable
     public FanProcessingType getProcessingType() {
+        if (this.level != null && this.resolvedGeneration != FanCatalystTags.generation()) {
+            this.refreshProcessingType();
+        }
         return this.processingType;
     }
 
@@ -204,18 +209,25 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
 
     private void refreshProcessingType() {
         if (!this.catalystFluid.isEmpty()) {
-            this.processingType = resolveFluidType(this.catalystFluid.getFluid());
+            this.processingType = resolveFluidType(this.catalystFluid.getFluid(), this.level, this.worldPosition);
         } else if (this.catalystBlock != null) {
-            this.processingType = resolveBlockType(this.catalystBlock);
+            this.processingType = resolveBlockType(this.catalystBlock, this.level, this.worldPosition);
         } else {
             this.processingType = null;
+        }
+        if (this.level != null) {
+            this.resolvedGeneration = FanCatalystTags.generation();
         }
     }
 
     // ------------------------------------------------------------ 处理类型解析
 
+    /**
+     * 解析方块内含物的处理类型。{@code level}/{@code pos} 用于首次探测鼓风机的触媒标签，
+     * 为空时退化为按标签名推断。
+     */
     @Nullable
-    public static FanProcessingType resolveBlockType(BlockState state) {
+    public static FanProcessingType resolveBlockType(BlockState state, @Nullable Level level, BlockPos pos) {
         // 烈焰人燃烧室的处理类型取决于热量等级：空的（NONE）不构成触媒，
         // 闷烧（SMOULDERING）对应烟熏，更高温度对应熔炼（与 Create 的判定一致）
         if (state.getBlock() instanceof BlazeBurnerBlock) {
@@ -225,41 +237,60 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
                 default -> AllFanProcessingTypes.BLASTING;
             };
         }
+        List<TagKey<Block>> tags = state.getTags().toList();
         // 冷冻触媒（如细雪、冰）通常只写在 passive_block_freezers 方块标签下，
         // 并不在 Create 原生的 fan_processing_catalysts 标签中，因此优先单独匹配
-        FanProcessingType freezer = resolveFreezerType(state.getTags());
+        FanProcessingType freezer = resolveFreezerType(tags);
         if (freezer != null) {
             return freezer;
         }
-        return resolveType(state.getTags());
+        return resolveType(tags, level, pos);
     }
 
     @Nullable
-    public static FanProcessingType resolveFluidType(Fluid fluid) {
+    public static FanProcessingType resolveFluidType(Fluid fluid, @Nullable Level level, BlockPos pos) {
         List<TagKey<Fluid>> tags = fluid.defaultFluidState().getTags().toList();
         // 染料流体（c:dyes/xx）只用于染色，不与其它触媒标签混用，因此优先匹配
-        FanProcessingType dyeing = resolveDyeType(tags.stream());
+        FanProcessingType dyeing = resolveDyeType(tags);
         if (dyeing != null) {
             return dyeing;
         }
-        FanProcessingType freezer = resolveFreezerType(tags.stream());
+        FanProcessingType freezer = resolveFreezerType(tags);
         if (freezer == null) {
             // 流体方块（如细雪）的冷冻标签写在方块上，因此还要检查流体对应的方块状态
-            freezer = resolveFreezerType(fluid.defaultFluidState().createLegacyBlock().getTags());
+            freezer = resolveFreezerType(fluid.defaultFluidState().createLegacyBlock().getTags().toList());
         }
         if (freezer != null) {
             return freezer;
         }
-        return resolveType(tags.stream());
+        return resolveType(tags, level, pos);
     }
 
     /**
-     * 从标签中解析处理类型：任意 {@code namespace:fan_processing_catalysts/xx} 标签都会映射到
+     * 解析处理类型：优先使用鼓风机判定逻辑实际查询过的标签（见 {@link FanCatalystTags}），
+     * 因此第三方模组即使不按 {@code fan_processing_catalysts/xx} 命名标签也能被识别；
+     * 标签尚未探测时退化为按标签名推断。
+     */
+    @Nullable
+    public static FanProcessingType resolveType(List<? extends TagKey<?>> tags, @Nullable Level level, BlockPos pos) {
+        if (level != null) {
+            FanCatalystTags.discover(level, pos);
+        }
+        FanProcessingType fromFanLogic = FanCatalystTags.findType(tags);
+        if (fromFanLogic != null) {
+            return fromFanLogic;
+        }
+        return resolveTypeByTagName(tags);
+    }
+
+    /**
+     * 按命名约定解析处理类型：任意 {@code namespace:fan_processing_catalysts/xx} 标签都会映射到
      * 注册表中 id 为 {@code namespace:xx} 的处理类型，多个标签命中时取优先级最高者（与 Create 一致）。
      */
     @Nullable
-    public static FanProcessingType resolveType(Stream<? extends TagKey<?>> tags) {
-        return tags.map(TagKey::location)
+    public static FanProcessingType resolveTypeByTagName(List<? extends TagKey<?>> tags) {
+        return tags.stream()
+                .map(TagKey::location)
                 .filter(location -> location.getPath().startsWith(CATALYST_TAG_PREFIX))
                 .map(location -> {
                     ResourceLocation typeId = ResourceLocation.fromNamespaceAndPath(location.getNamespace(),
@@ -277,8 +308,9 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
      * 这样无需依赖具体模组的类，也能适配不把染料写进鼓风机触媒标签的批量染色实现。
      */
     @Nullable
-    public static FanProcessingType resolveDyeType(Stream<? extends TagKey<?>> tags) {
-        return tags.map(TagKey::location)
+    public static FanProcessingType resolveDyeType(List<? extends TagKey<?>> tags) {
+        return tags.stream()
+                .map(TagKey::location)
                 .filter(location -> location.getPath().startsWith(DYE_TAG_PREFIX))
                 .map(location -> COLORING_TYPE_PREFIX + location.getPath().substring(DYE_TAG_PREFIX.length()))
                 .map(CatalystFrameBlockEntity::findTypeByPath)
@@ -292,8 +324,8 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
      * （忽略命名空间），就返回注册表中路径为 {@code freezing} 的处理类型。
      */
     @Nullable
-    public static FanProcessingType resolveFreezerType(Stream<? extends TagKey<?>> tags) {
-        boolean tagged = tags.anyMatch(tag -> tag.location().getPath().equals(FREEZER_TAG_PATH));
+    public static FanProcessingType resolveFreezerType(List<? extends TagKey<?>> tags) {
+        boolean tagged = tags.stream().anyMatch(tag -> tag.location().getPath().equals(FREEZER_TAG_PATH));
         return tagged ? findTypeByPath(FREEZING_TYPE_PATH) : null;
     }
 

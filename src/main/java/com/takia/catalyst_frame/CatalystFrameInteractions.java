@@ -128,7 +128,7 @@ public final class CatalystFrameInteractions {
         // 细雪桶这类“装方块”的桶：SolidBucketItem 继承自 BlockItem，必须先判断
         if (stack.getItem() instanceof SolidBucketItem solidBucket) {
             BlockState content = solidBucket.getBlock().defaultBlockState();
-            if (!content.isAir() && CatalystFrameBlockEntity.resolveBlockType(content) != null) {
+            if (!content.isAir() && CatalystFrameBlockEntity.resolveBlockType(content, level, pos) != null) {
                 if (!level.isClientSide) {
                     frame.setBlockContent(content);
                     if (!player.hasInfiniteMaterials()) {
@@ -143,7 +143,7 @@ public final class CatalystFrameInteractions {
         // 普通流体桶
         if (stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY) {
             Fluid fluid = bucket.content;
-            if (CatalystFrameBlockEntity.resolveFluidType(fluid) != null) {
+            if (CatalystFrameBlockEntity.resolveFluidType(fluid, level, pos) != null) {
                 if (!level.isClientSide) {
                     frame.setFluidContent(new FluidStack(fluid, FluidType.BUCKET_VOLUME));
                     if (!player.hasInfiniteMaterials()) {
@@ -158,7 +158,7 @@ public final class CatalystFrameInteractions {
         // 普通方块物品
         if (stack.getItem() instanceof BlockItem blockItem) {
             BlockState content = blockStateFor(blockItem, stack);
-            if (!content.isAir() && CatalystFrameBlockEntity.resolveBlockType(content) != null) {
+            if (!content.isAir() && CatalystFrameBlockEntity.resolveBlockType(content, level, pos) != null) {
                 if (!level.isClientSide) {
                     frame.setBlockContent(content);
                     if (!player.hasInfiniteMaterials()) {

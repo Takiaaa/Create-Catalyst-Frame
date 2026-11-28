@@ -7,6 +7,9 @@
   "block.catalyst_frame.fan_catalyst_frame_duct": "أنبوب إطار محفّز",
 
   "tooltip.catalyst_frame.content": "§7المحتوى: %s",
+  "tooltip.catalyst_frame.summary": "يمكن أن يحتوي على أي كتلة _محفّز للمروحة_ ويعمل كمحفّز مطابق.",
+  "tooltip.catalyst_frame.condition1": "نقر بزر الفأرة الأيمن",
+  "tooltip.catalyst_frame.behaviour1": "إذا تحققت _الشروط_، تُملأ الكتلة المحمولة داخله. النقر بزر الفأرة الأيمن باستخدام _دلو فارغ_ يستخرج المحتوى.",
 
   "config.jade.plugin_catalyst_frame.content": "محتوى الإطار المحفّز"
 }
