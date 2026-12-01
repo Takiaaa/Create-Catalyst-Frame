@@ -2,7 +2,7 @@ This is the **English** introduction; 前往 **[中文](README.md)** 介绍页�
 
 ![logo.png](src/main/resources/logo.png)
 
-# Create: Catalyst Frame
+# Create: Catalyst Frame v1.0.2
 
 Provides a variety of "Catalyst Frames" for the [Create](https://github.com/Creators-of-Create/Create) fan catalysts.
 A Catalyst Frame is a block that can be filled with any catalyst, and then takes over that catalyst's function in fan processing.
@@ -19,6 +19,7 @@ The mod provides several shapes of catalyst frames:
 | Small Catalyst Frame | 14px per side, collision box shrunk by one ring; can be used in place of an empty blaze burner |
 | Catalyst Frame Panel | Similar to framed panels, suited to being placed flat against a surface |
 | Catalyst Frame Duct | A hollow duct with blocking walls on four sides |
+| Bodiless Catalyst Frame | No collision box, no obstruction to dropped items |
 
 ## Features
 

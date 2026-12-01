@@ -2,7 +2,7 @@
 
 ![logo.png](src/main/resources/logo.png)
 
-# 机械动力：触媒框架 (Create: Catalyst Frame)
+# 机械动力：触媒框架 (Create: Catalyst Frame) v1.0.2
 
 为[机械动力（Create）](https://github.com/Creators-of-Create/Create)的鼓风机触媒提供了多样的“触媒框架”。  
 触媒框架，是一种可以向内填充任意触媒的方块，并承担其鼓风机加工触媒的功能。
@@ -19,6 +19,7 @@
 | 小型触媒框架 | 边长14px，碰撞箱缩小一圈，可用作替代空燃烧室 |
 | 触媒框架板 | 类似伪装板，适合贴面放置                     |
 | 触媒框架管 | 四面有阻挡的中空管道                         |
+| 幽灵触媒框架 | 无碰撞箱，对掉落物没有任何阻挡               |
 
 ## 主要特性
 
