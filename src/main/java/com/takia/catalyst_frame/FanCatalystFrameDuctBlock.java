@@ -30,6 +30,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -57,6 +58,19 @@ public class FanCatalystFrameDuctBlock extends RotatedPillarBlock implements Ent
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return FrameShapes.DUCT.get(state.getValue(AXIS));
+    }
+
+    /**
+     * 支撑形状默认取碰撞箱，会被溜槽用来判断「下方方块托不托得住掉落物」。
+     * 溜槽用的是 {@code SupportType.RIGID}，其判定区域是「整格减去中央 12×12 立柱」的环形，
+     * 顶面投影只要盖住这个环形就算刚性支撑，溜槽便拒绝投放。
+     * 竖直管（Y 轴）四壁都贯穿 0~1，投影到顶面恰好就是这个环形，会被判成支撑；
+     * 但竖直管管口朝上、内腔贯通，物品理应能直接落进去，因此竖直管声明为无支撑。
+     * 横放管（X/Z 轴）顶面是整块 16×16 薄板，物品确实会落在板上，保持默认的支撑行为。
+     */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(AXIS) == Direction.Axis.Y ? Shapes.empty() : FrameShapes.DUCT.get(state.getValue(AXIS));
     }
 
     @Nullable
