@@ -3,6 +3,7 @@
 
   "block.catalyst_frame.fan_catalyst_frame": "Cadre catalytique",
   "block.catalyst_frame.small_fan_catalyst_frame": "Petit cadre catalytique",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Cadre catalytique spectral",
   "block.catalyst_frame.fan_catalyst_frame_panel": "Panneau de cadre catalytique",
   "block.catalyst_frame.fan_catalyst_frame_duct": "Conduit de cadre catalytique",
 

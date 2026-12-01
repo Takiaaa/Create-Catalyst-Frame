@@ -3,6 +3,7 @@
 
   "block.catalyst_frame.fan_catalyst_frame": "Marco catalítico",
   "block.catalyst_frame.small_fan_catalyst_frame": "Marco catalítico pequeño",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Marco catalítico espectral",
   "block.catalyst_frame.fan_catalyst_frame_panel": "Panel de marco catalítico",
   "block.catalyst_frame.fan_catalyst_frame_duct": "Conducto de marco catalítico",
 

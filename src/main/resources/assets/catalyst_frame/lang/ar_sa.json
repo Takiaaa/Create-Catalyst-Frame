@@ -3,6 +3,7 @@
 
   "block.catalyst_frame.fan_catalyst_frame": "إطار محفّز",
   "block.catalyst_frame.small_fan_catalyst_frame": "إطار محفّز صغير",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "إطار محفّز شبحي",
   "block.catalyst_frame.fan_catalyst_frame_panel": "لوح إطار محفّز",
   "block.catalyst_frame.fan_catalyst_frame_duct": "أنبوب إطار محفّز",
 

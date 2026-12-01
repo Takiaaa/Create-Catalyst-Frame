@@ -3,6 +3,7 @@
 
   "block.catalyst_frame.fan_catalyst_frame": "触媒框架",
   "block.catalyst_frame.small_fan_catalyst_frame": "小型触媒框架",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "幽灵触媒框架",
   "block.catalyst_frame.fan_catalyst_frame_panel": "触媒框架板",
   "block.catalyst_frame.fan_catalyst_frame_duct": "触媒框架管",
 

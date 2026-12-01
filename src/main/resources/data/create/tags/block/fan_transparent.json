@@ -3,6 +3,7 @@
 	"values": [
 		"catalyst_frame:fan_catalyst_frame",
 		"catalyst_frame:small_fan_catalyst_frame",
+		"catalyst_frame:bodiless_fan_catalyst_frame",
 		"catalyst_frame:fan_catalyst_frame_panel",
 		"catalyst_frame:fan_catalyst_frame_duct"
 	]

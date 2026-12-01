@@ -143,7 +143,8 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
      */
     @Nullable
     public static float[][] cavityOf(BlockState frameState) {
-        if (frameState.is(CatalystFrame.FAN_CATALYST_FRAME.get())) {
+        if (frameState.is(CatalystFrame.FAN_CATALYST_FRAME.get())
+                || frameState.is(CatalystFrame.BODILESS_FAN_CATALYST_FRAME.get())) {
             return FRAME_CAVITY;
         }
         if (frameState.is(CatalystFrame.SMALL_FAN_CATALYST_FRAME.get())) {

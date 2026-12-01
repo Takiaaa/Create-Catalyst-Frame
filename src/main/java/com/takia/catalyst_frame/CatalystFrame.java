@@ -53,6 +53,12 @@ public class CatalystFrame {
     public static final DeferredItem<BlockItem> SMALL_FAN_CATALYST_FRAME_ITEM = ITEMS.register("small_fan_catalyst_frame",
             () -> new CatalystFrameBlockItem(SMALL_FAN_CATALYST_FRAME.get(), new Item.Properties()));
 
+    // 幽灵触媒框架：与触媒框架同尺寸，但碰撞箱为空，实体可以自由穿过
+    public static final DeferredBlock<Block> BODILESS_FAN_CATALYST_FRAME = BLOCKS.register("bodiless_fan_catalyst_frame",
+            () -> new FrameBlock(frameProperties(), FrameShapes.FRAME, false));
+    public static final DeferredItem<BlockItem> BODILESS_FAN_CATALYST_FRAME_ITEM = ITEMS.register("bodiless_fan_catalyst_frame",
+            () -> new CatalystFrameBlockItem(BODILESS_FAN_CATALYST_FRAME.get(), new Item.Properties()));
+
     // 触媒框架板：六个朝向，模型默认朝南
     public static final DeferredBlock<FanCatalystFramePanelBlock> FAN_CATALYST_FRAME_PANEL = BLOCKS.register("fan_catalyst_frame_panel", () -> new FanCatalystFramePanelBlock(frameProperties()));
     public static final DeferredItem<BlockItem> FAN_CATALYST_FRAME_PANEL_ITEM = ITEMS.register("fan_catalyst_frame_panel",
@@ -63,11 +69,12 @@ public class CatalystFrame {
     public static final DeferredItem<BlockItem> FAN_CATALYST_FRAME_DUCT_ITEM = ITEMS.register("fan_catalyst_frame_duct",
             () -> new CatalystFrameBlockItem(FAN_CATALYST_FRAME_DUCT.get(), new Item.Properties()));
 
-    // 四种触媒框架共用同一个方块实体类型，用于保存内含的方块或流体
+    // 五种触媒框架共用同一个方块实体类型，用于保存内含的方块或流体
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CatalystFrameBlockEntity>> CATALYST_FRAME_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register(
             "catalyst_frame", () -> BlockEntityType.Builder.of(CatalystFrameBlockEntity::create,
                     FAN_CATALYST_FRAME.get(),
                     SMALL_FAN_CATALYST_FRAME.get(),
+                    BODILESS_FAN_CATALYST_FRAME.get(),
                     FAN_CATALYST_FRAME_PANEL.get(),
                     FAN_CATALYST_FRAME_DUCT.get()).build(null));
 
@@ -81,6 +88,7 @@ public class CatalystFrame {
                 output.accept(SMALL_FAN_CATALYST_FRAME_ITEM.get());
                 output.accept(FAN_CATALYST_FRAME_PANEL_ITEM.get());
                 output.accept(FAN_CATALYST_FRAME_DUCT_ITEM.get());
+                output.accept(BODILESS_FAN_CATALYST_FRAME_ITEM.get());
             }).build());
 
     private static BlockBehaviour.Properties frameProperties() {

@@ -3,6 +3,7 @@
 
   "block.catalyst_frame.fan_catalyst_frame": "Каталитическая рамка",
   "block.catalyst_frame.small_fan_catalyst_frame": "Малая каталитическая рамка",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Призрачная каталитическая рамка",
   "block.catalyst_frame.fan_catalyst_frame_panel": "Панель каталитической рамки",
   "block.catalyst_frame.fan_catalyst_frame_duct": "Труба каталитической рамки",
 

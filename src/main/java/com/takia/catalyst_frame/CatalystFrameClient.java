@@ -57,6 +57,8 @@ public class CatalystFrameClient {
                 CatalystFrame.FAN_CATALYST_FRAME_ITEM.get());
         event.registerItem(SimpleCustomRenderer.create(CatalystFrame.SMALL_FAN_CATALYST_FRAME_ITEM.get(), renderer),
                 CatalystFrame.SMALL_FAN_CATALYST_FRAME_ITEM.get());
+        event.registerItem(SimpleCustomRenderer.create(CatalystFrame.BODILESS_FAN_CATALYST_FRAME_ITEM.get(), renderer),
+                CatalystFrame.BODILESS_FAN_CATALYST_FRAME_ITEM.get());
         event.registerItem(SimpleCustomRenderer.create(CatalystFrame.FAN_CATALYST_FRAME_PANEL_ITEM.get(), renderer),
                 CatalystFrame.FAN_CATALYST_FRAME_PANEL_ITEM.get());
         event.registerItem(SimpleCustomRenderer.create(CatalystFrame.FAN_CATALYST_FRAME_DUCT_ITEM.get(), renderer),

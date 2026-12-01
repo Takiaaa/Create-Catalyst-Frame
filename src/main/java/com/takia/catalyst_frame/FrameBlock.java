@@ -24,17 +24,25 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * 触媒框架与小型触媒框架：无方向性，碰撞箱与轮廓箱固定。
+ * 幽灵触媒框架同样使用本类，只是碰撞箱为空，实体可以自由穿过。
  */
 public class FrameBlock extends Block implements EntityBlock, SpecialBlockItemRequirement {
     private final VoxelShape shape;
+    private final boolean collidable;
 
     public FrameBlock(BlockBehaviour.Properties properties, VoxelShape shape) {
+        this(properties, shape, true);
+    }
+
+    public FrameBlock(BlockBehaviour.Properties properties, VoxelShape shape, boolean collidable) {
         super(properties);
         this.shape = shape;
+        this.collidable = collidable;
     }
 
     @Override
@@ -42,9 +50,13 @@ public class FrameBlock extends Block implements EntityBlock, SpecialBlockItemRe
         return this.shape;
     }
 
+    /**
+     * 幽灵触媒框架返回空碰撞箱：实体可以穿过，也不参与方块支撑与碰撞判定。
+     * 轮廓箱不受影响，仍然按 {@link #getShape} 返回整个方块，因此可以被正常选中与破坏。
+     */
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return this.shape;
+        return this.collidable ? this.shape : Shapes.empty();
     }
 
     /**

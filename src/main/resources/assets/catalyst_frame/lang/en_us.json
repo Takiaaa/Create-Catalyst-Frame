@@ -3,6 +3,7 @@
 
   "block.catalyst_frame.fan_catalyst_frame": "Catalyst Frame",
   "block.catalyst_frame.small_fan_catalyst_frame": "Small Catalyst Frame",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Bodiless Catalyst Frame",
   "block.catalyst_frame.fan_catalyst_frame_panel": "Catalyst Frame Panel",
   "block.catalyst_frame.fan_catalyst_frame_duct": "Catalyst Frame Duct",
 

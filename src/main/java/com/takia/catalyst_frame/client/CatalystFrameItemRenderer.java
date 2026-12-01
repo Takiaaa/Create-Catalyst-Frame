@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
 import com.simibubi.create.foundation.item.render.CustomRenderedItemModelRenderer;
 import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
+import com.takia.catalyst_frame.CatalystFrame;
 import com.takia.catalyst_frame.CatalystFrameBlockEntity;
 
 import net.minecraft.client.Minecraft;
@@ -29,8 +30,21 @@ public class CatalystFrameItemRenderer extends CustomRenderedItemModelRenderer {
     protected void render(ItemStack stack, CustomRenderedItemModel model, PartialItemModelRenderer renderer,
             ItemDisplayContext transformType, PoseStack poseStack, MultiBufferSource bufferSource, int light,
             int overlay) {
-        // 框架本体：与方块模型一致使用镂空贴图，避免透明像素被半透明混合通道画出内外层穿插
-        renderer.render(model.getOriginalModel(), Sheets.cutoutBlockSheet(), light);
+        // 幽灵触媒框架的贴图带半透明像素，必须走半透明通道才能保留透光效果。
+        // 半透明通道会写入深度，因此先画内含物、再画框架本体，玻璃才会以混合方式盖在内含物之上，
+        // 这与世界中「方块实体先画、地形半透明层后画」的顺序一致；镂空框架则先画本体。
+        boolean bodiless = stack.is(CatalystFrame.BODILESS_FAN_CATALYST_FRAME_ITEM.get());
+        if (!bodiless) {
+            renderer.render(model.getOriginalModel(), Sheets.cutoutBlockSheet(), light);
+        }
+        renderContent(stack, poseStack, bufferSource, light);
+        if (bodiless) {
+            renderer.render(model.getOriginalModel(), Sheets.translucentItemSheet(), light);
+        }
+    }
+
+    /** 复用方块实体渲染的内容物逻辑，使物品栏、手持与掉落物中的触媒框架也能看出内含的方块或流体 */
+    private static void renderContent(ItemStack stack, PoseStack poseStack, MultiBufferSource bufferSource, int light) {
         if (!(stack.getItem() instanceof BlockItem blockItem)) {
             return;
         }
