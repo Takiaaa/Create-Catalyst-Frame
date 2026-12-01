@@ -1,7 +1,6 @@
 {
 	"replace": false,
 	"values": [
-		"catalyst_frame:fan_catalyst_frame_panel",
-		"catalyst_frame:bodiless_fan_catalyst_frame"
+		"catalyst_frame:fan_catalyst_frame_panel"
 	]
 }
