@@ -1,0 +1,21 @@
+﻿{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.takia.catalyst_frame.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "catalyst_frame.refmap.json",
+  "mixins": [
+    "AirCurrentMixin",
+    "BlockEntryMixin",
+    "FanProcessingMixin",
+    "HolderReferenceMixin",
+    "LevelMixin",
+    "SchematicannonMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

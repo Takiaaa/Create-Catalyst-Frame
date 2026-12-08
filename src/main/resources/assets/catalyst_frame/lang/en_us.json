@@ -1,0 +1,16 @@
+{
+  "itemGroup.catalyst_frame": "Create: Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Catalyst Frame",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Small Catalyst Frame",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Bodiless Catalyst Frame",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Catalyst Frame Panel",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Catalyst Frame Duct",
+
+  "tooltip.catalyst_frame.content": "§7Contents: %s",
+  "tooltip.catalyst_frame.summary": "Can hold any _fan catalyst_ block and works as the corresponding catalyst.",
+  "tooltip.catalyst_frame.condition1": "Right Click",
+  "tooltip.catalyst_frame.behaviour1": "If the _conditions_ are met, the held block is filled into it. Right-click with an _empty bucket_ to take the contents out.",
+
+  "config.jade.plugin_catalyst_frame.content": "Catalyst Frame Contents"
+}

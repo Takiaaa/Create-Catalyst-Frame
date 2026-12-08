@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "A": {
+      "tag": "forge:plates/brass"
+    },
+    "B": {
+      "item": "create:andesite_bars"
+    }
+  },
+  "pattern": [
+    "ABA",
+    "B B",
+    "ABA"
+  ],
+  "result": {
+    "count": 1,
+    "item": "catalyst_frame:fan_catalyst_frame"
+  }
+}

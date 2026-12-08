@@ -1,0 +1,16 @@
+{
+  "itemGroup.catalyst_frame": "Create: Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Marco catalítico",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Marco catalítico pequeño",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Marco catalítico espectral",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Panel de marco catalítico",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Conducto de marco catalítico",
+
+  "tooltip.catalyst_frame.content": "§7Contenido: %s",
+  "tooltip.catalyst_frame.summary": "Puede contener cualquier bloque _catalizador de ventilador_ y actúa como el catalizador correspondiente.",
+  "tooltip.catalyst_frame.condition1": "Clic derecho",
+  "tooltip.catalyst_frame.behaviour1": "Si se cumplen las _condiciones_, el bloque sostenido se introduce en él. Un clic derecho con un _cubo vacío_ extrae el contenido.",
+
+  "config.jade.plugin_catalyst_frame.content": "Contenido del marco catalítico"
+}

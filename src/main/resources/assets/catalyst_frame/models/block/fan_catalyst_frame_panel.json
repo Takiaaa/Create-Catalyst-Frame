@@ -1,0 +1,55 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"ambientocclusion": false,
+	"render_type": "cutout",
+	"textures": {
+		"particle": "catalyst_frame:block/fan_catalyst_frame",
+		"base": "catalyst_frame:block/fan_catalyst_frame"
+	},
+	"elements": [
+		{
+			"from": [14, 14, 2],
+			"to": [2, 2, 0],
+			"rotation": {"angle": 0, "axis": "y", "origin": [6, 8, 1]},
+			"faces": {
+				"east": {"uv": [2, 14, 14, 16], "rotation": 270, "texture": "#base"},
+				"west": {"uv": [2, 14, 14, 16], "rotation": 90, "texture": "#base"},
+				"up": {"uv": [2, 16, 14, 14], "texture": "#base"},
+				"down": {"uv": [2, 14, 14, 16], "texture": "#base"}
+			}
+		},
+		{
+			"name": "outside",
+			"from": [0, 0, 0],
+			"to": [16, 16, 2],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 1]},
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#base"},
+				"east": {"uv": [14, 0, 16, 16], "texture": "#base"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#base"},
+				"west": {"uv": [0, 0, 2, 16], "texture": "#base"},
+				"up": {"uv": [0, 0, 16, 2], "texture": "#base"},
+				"down": {"uv": [0, 14, 16, 16], "texture": "#base"}
+			}
+		}
+	],
+	"groups": [
+		{
+			"name": "group",
+			"origin": [1, 1, 1],
+			"scope": 0,
+			"color": 0,
+			"children": [
+				{
+					"name": "group",
+					"origin": [1, 1, 1],
+					"scope": 0,
+					"color": 0,
+					"children": [0, 1]
+				}
+			]
+		}
+	]
+}

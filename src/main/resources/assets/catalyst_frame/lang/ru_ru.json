@@ -1,0 +1,16 @@
+{
+  "itemGroup.catalyst_frame": "Create: Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Каталитическая рамка",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Малая каталитическая рамка",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Призрачная каталитическая рамка",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Панель каталитической рамки",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Труба каталитической рамки",
+
+  "tooltip.catalyst_frame.content": "§7Содержимое: %s",
+  "tooltip.catalyst_frame.summary": "Может вмещать любой блок _катализатора вентилятора_ и работать как соответствующий катализатор.",
+  "tooltip.catalyst_frame.condition1": "ПКМ",
+  "tooltip.catalyst_frame.behaviour1": "При выполнении _условий_ удерживаемый блок заполняет рамку. ПКМ с _пустым ведром_ извлекает содержимое.",
+
+  "config.jade.plugin_catalyst_frame.content": "Содержимое каталитической рамки"
+}

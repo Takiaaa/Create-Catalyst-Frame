@@ -1,0 +1,16 @@
+{
+  "itemGroup.catalyst_frame": "Create : Catalyst Frame",
+
+  "block.catalyst_frame.fan_catalyst_frame": "Cadre catalytique",
+  "block.catalyst_frame.small_fan_catalyst_frame": "Petit cadre catalytique",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "Cadre catalytique spectral",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "Panneau de cadre catalytique",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "Conduit de cadre catalytique",
+
+  "tooltip.catalyst_frame.content": "§7Contenu : %s",
+  "tooltip.catalyst_frame.summary": "Peut contenir n'importe quel bloc _catalyseur de ventilateur_ et sert de catalyseur correspondant.",
+  "tooltip.catalyst_frame.condition1": "Clic droit",
+  "tooltip.catalyst_frame.behaviour1": "Si les _conditions_ sont réunies, le bloc tenu en main y est inséré. Un clic droit avec un _seau vide_ permet d'en retirer le contenu.",
+
+  "config.jade.plugin_catalyst_frame.content": "Contenu du cadre catalytique"
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "catalyst_frame:fan_catalyst_frame"
+  },
+  "result": "catalyst_frame:small_fan_catalyst_frame",
+  "count": 1
+}

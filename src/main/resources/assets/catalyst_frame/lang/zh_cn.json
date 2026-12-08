@@ -1,0 +1,16 @@
+{
+  "itemGroup.catalyst_frame": "机械动力：触媒框架",
+
+  "block.catalyst_frame.fan_catalyst_frame": "触媒框架",
+  "block.catalyst_frame.small_fan_catalyst_frame": "小型触媒框架",
+  "block.catalyst_frame.bodiless_fan_catalyst_frame": "幽灵触媒框架",
+  "block.catalyst_frame.fan_catalyst_frame_panel": "触媒框架板",
+  "block.catalyst_frame.fan_catalyst_frame_duct": "触媒框架管",
+
+  "tooltip.catalyst_frame.content": "§7内容物：%s",
+  "tooltip.catalyst_frame.summary": "可容纳任意_鼓风机触媒_方块，并作为对应触媒使用。",
+  "tooltip.catalyst_frame.condition1": "右击时",
+  "tooltip.catalyst_frame.behaviour1": "若_条件_满足，手持的物品方块将填充其中。使用_铁桶_右击可取出内容物。",
+
+  "config.jade.plugin_catalyst_frame.content": "触媒框架内容物"
+}
