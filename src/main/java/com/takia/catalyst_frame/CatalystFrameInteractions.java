@@ -93,7 +93,7 @@ public final class CatalystFrameInteractions {
     /**
      * 让延伸放置出来的框架拥有正确的内含物。原版 {@link BlockItem} 放置时会把物品上的
      * {@code BLOCK_ENTITY_DATA} 写回方块实体，而 Catnip 的 {@code playerPlaceSingleBlock}
-     * 只做 {@code setBlockAndUpdate}，因此这里要手动补上：
+     * 只做 {@code setBlockAndUpdate}，因此这里手动补上：
      * 手中物品自带内含物时一律沿用物品的内含物（与普通放置一致）；
      * 物品是空框架时，创造模式沿用被延伸的那节框架的内含物（相当于复制），生存模式保持空框架。
      */
@@ -141,7 +141,6 @@ public final class CatalystFrameInteractions {
             }
             return InteractionResult.PASS;
         }
-        // 普通流体桶
         if (stack.getItem() instanceof BucketItem bucket && bucket.getFluid() != Fluids.EMPTY) {
             Fluid fluid = bucket.getFluid();
             if (CatalystFrameBlockEntity.resolveFluidType(fluid, level, pos) != null) {
@@ -156,7 +155,6 @@ public final class CatalystFrameInteractions {
             }
             return InteractionResult.PASS;
         }
-        // 普通方块物品
         if (stack.getItem() instanceof BlockItem blockItem) {
             BlockState content = blockStateFor(blockItem, stack, new BlockPlaceContext(player, hand, stack, hitResult));
             if (!content.isAir() && CatalystFrameBlockEntity.resolveBlockType(content, level, pos) != null) {

@@ -129,7 +129,7 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
             return;
         }
         poseStack.pushPose();
-        // 板与管在 blockstate 中按朝向/轴向旋转，方块实体渲染器不感知该旋转，需要在此补上
+        // 板与管在 blockstate 中按朝向/轴向旋转，方块实体渲染器不感知该旋转，该旋转在此补上
         rotateToModel(blockEntity.getBlockState(), poseStack);
         renderContent(blockEntity.getFluidContentForRender(), blockEntity.getBlockContent(), cavities,
                 blockEntity.getLevel(), blockEntity.getBlockPos(), poseStack, bufferSource, packedLight,
@@ -259,8 +259,8 @@ public class CatalystFrameRenderer implements BlockEntityRenderer<CatalystFrameB
      * 绘制内含方块。世界与物品都逐面自己提交顶点，走方块自身的渲染通道（{@code rendertype_solid}/{@code cutout} 等），
      * 不用实体类渲染通道。原因是实体类通道的着色器会用 {@code minecraft_mix_light} 按顶点法线做方向性明暗，
      * 朝下的面被压到 0.4 亮度，看起来就是一层阴影；这套明暗只认顶点法线，完全不看模型里的 {@code shade} 标记。
-     * 更不能靠改 {@link BakedQuad#getDirection()} 来换法线：NeoForge 在烘焙时已把真实几何法线写进顶点数据，
-     * {@code putBulkData} 会用它覆盖掉由朝向推导出的法线，改了也不生效。
+     * 改 {@link BakedQuad#getDirection()} 同样达不到目的：{@code putBulkData} 直接按朝向写入顶点法线，
+     * 改动朝向会连带改变面的法线与明暗，而不是只换掉法线。
      * 方块通道的着色器只乘光贴图、不做方向性明暗，因此这里按原版 {@code ModelBlockRenderer} 的做法，
      * 把明暗系数 {@code level.getShade} 直接乘进顶点颜色：{@code shade=false} 的面系数恒为 1，阴影彻底消失，
      * {@code shade=true} 的面与放在世界里的方块观感一致。物品渲染没有世界上下文，沿用物品的统一光照。

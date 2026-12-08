@@ -33,6 +33,11 @@ public class CatalystFrameBlockItem extends BlockItem {
         super(block, properties);
     }
 
+    /**
+     * 物品形式的内容物渲染：五种触媒框架物品使用同一个自定义渲染器实现。
+     * {@link SimpleCustomRenderer#create} 同时将物品登记到 Create 的自定义物品模型体系中，
+     * 使物品模型被替换为可供自定义渲染的包装模型。
+     */
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(SimpleCustomRenderer.create(this, new CatalystFrameItemRenderer()));

@@ -48,7 +48,7 @@ public final class FanCatalystTags {
      * 键只有方块状态，不区分维度：探测是在某个维度里首次遇到该方块时执行的，
      * 之后的结果会被其它维度直接复用。标签与配方本身与维度无关，因此对绝大多数类型没有影响；
      * 但若某个处理类型的 {@code isValidAt} 依赖维度相关状态（生物群系、维度类型、世界种子等），
-     * 它在别的维度里可能得到与首次探测不同的结论。这属于已知边界，出现时需要把维度并入缓存键。
+     * 它在别的维度里可能得到与首次探测不同的结论。这属于已知边界，跨维度复用时缓存键需并入维度。
      */
     private static volatile Map<BlockState, List<FanProcessingType>> typesByState = Map.of();
     private static volatile int generation;
@@ -129,7 +129,7 @@ public final class FanCatalystTags {
                         type.isValidAt(level, probePos);
                     } catch (Throwable ignored) {
                         // 第三方实现的判定逻辑可能依赖真实方块，探测失败时按“无标签”处理。
-                        // 这里必须兜住 Throwable：模组版本不匹配时最常见的是 LinkageError/NoSuchMethodError，
+                        // 这里兜住 Throwable：模组版本不匹配时最常见的是 LinkageError/NoSuchMethodError，
                         // 它们不是 Exception，漏掉会直接把游戏带崩
                     } finally {
                         CAPTURE.remove();
@@ -157,7 +157,7 @@ public final class FanCatalystTags {
      *   <li>类型把方块比对写在排除分支里（比对成功反而返回 false），此时比对记录同样会被当作命中。</li>
      * </ul>
      * 已知的“带热量属性但未激活”的方块（空的烈焰人燃烧室变体）由 {@code inert} 单独排除。
-     * 第三方类型如果出现误判，需要在这里补充对应的排除条件，而不是放宽整段近似。
+     * 第三方类型出现误判时，对应的排除条件加在此处，而不是放宽整段近似。
      */
     public static List<FanProcessingType> probeBlock(Level level, BlockPos near, BlockState state) {
         List<FanProcessingType> cached = typesByState.get(state);

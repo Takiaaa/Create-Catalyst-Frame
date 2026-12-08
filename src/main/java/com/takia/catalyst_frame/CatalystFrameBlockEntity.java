@@ -334,19 +334,19 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
         return byTagName == null ? List.of() : List.of(byTagName);
     }
 
-    /** 单个处理类型的便捷解析：取优先级最高的命中类型 */
+    /** 内含方块命中的最高优先级处理类型，无命中时为 null */
     @Nullable
     public static FanProcessingType resolveBlockType(BlockState state, @Nullable Level level, BlockPos pos) {
         return combine(resolveBlockTypes(state, level, pos));
     }
 
-    /** 单个处理类型的便捷解析：取优先级最高的命中类型 */
+    /** 内含流体命中的最高优先级处理类型，无命中时为 null */
     @Nullable
     public static FanProcessingType resolveFluidType(Fluid fluid, @Nullable Level level, BlockPos pos) {
         return combine(resolveFluidTypes(fluid, level, pos));
     }
 
-    /** 单个处理类型的便捷解析：取优先级最高的命中类型 */
+    /** 给定标签命中的最高优先级处理类型，无命中时为 null */
     @Nullable
     public static FanProcessingType resolveType(List<? extends TagKey<?>> tags, @Nullable Level level, BlockPos pos) {
         return combine(resolveTypes(tags, level, pos));
@@ -468,6 +468,11 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
         }
     }
 
+    /**
+     * 蓝图（蓝图与笔、蓝图大炮）保存方块实体时只接受安全数据：方块需在 {@code create:safe_nbt}
+     * 标签内，或方块实体实现了本接口。未满足时整份方块实体数据会被丢弃，蓝图里只剩一个空框架。
+     * 这里只写入内含物本身，其余运行时缓存（处理类型等）无需进入蓝图。
+     */
     @Override
     public void writeSafe(CompoundTag tag) {
         if (this.catalystBlock != null) {
@@ -553,7 +558,6 @@ public class CatalystFrameBlockEntity extends BlockEntity implements PartialSafe
 
     /**
      * 读取方块物品中保存的内含流体，物品内没有内含流体或缺少注册表时返回空栈。
-     * 物品渲染需要用它取出内含物在物品栏中绘制。
      */
     public static FluidStack getFluidContent(ItemStack stack) {
         if (!stack.hasTag()) return FluidStack.EMPTY;

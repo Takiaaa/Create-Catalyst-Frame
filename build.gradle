@@ -65,7 +65,7 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-// Jade 为可选前置：编译期使用其 API，开发环境放入 localRuntime 以便测试，不向依赖方传递
+// Jade 为可选前置：编译期使用其 API，开发环境置于 localRuntime 以便测试，不向依赖方传递
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
@@ -98,7 +98,7 @@ dependencies {
     runtimeOnly fg.deobf("dev.engine-room.flywheel:flywheel-forge-1.20.1:${flywheel_version}")
     implementation fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}")
 
-    // Jade 为可选前置：编译期使用其 API，开发环境放入 localRuntime 以便测试，不向依赖方传递
+    // Jade 为可选前置：编译期使用其 API，开发环境置于 localRuntime 以便测试，不向依赖方传递
     compileOnly fg.deobf("maven.modrinth:jade:${jade_version}")
     localRuntime fg.deobf("maven.modrinth:jade:${jade_version}")
 
@@ -147,9 +147,9 @@ tasks.named('jar', Jar).configure {
         ])
     }
 
-    // 把根目录的 LICENSE 一并打进模组 jar，满足 MIT 协议「副本中保留版权声明」的要求
+    // 根目录的 LICENSE 一并打入模组 jar，以满足 MIT 协议「副本中保留版权声明」的要求
     from('LICENSE')
-    // 产物版本号带上平台标识，形如 1.0.2-Forge1.20.1，与 NeoForge 版 1.0.2-Neo1.21.1 的命名规则保持一致
+    // 产物版本号包含平台标识，形如 1.0.2-Forge1.20.1，与 NeoForge 版 1.0.2-Neo1.21.1 的命名规则一致
     archiveVersion = "${mod_version}-Forge${minecraft_version}"
 
     finalizedBy 'reobfJar'

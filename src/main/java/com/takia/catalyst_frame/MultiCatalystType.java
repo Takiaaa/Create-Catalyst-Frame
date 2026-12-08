@@ -52,7 +52,7 @@ public final class MultiCatalystType implements FanProcessingType {
      * 同一个实例（{@code ServerLevel} 直接转发给 {@code MinecraftServer}），所以它只能识别数据包重载，
      * 并不能区分维度。缓存之所以不会跨维度串味，是因为本类实例由单个框架方块实体在
      * {@code refreshProcessingType} 里创建并持有，永远只在它所属的那个 {@link Level} 上被判定；
-     * 方块实体不会换维度，缓存自然也不会。若以后出现跨维度复用的用法，需要在这里补维度校验。
+     * 方块实体不会换维度，缓存自然也不会。跨维度复用的用法出现后，缓存键需并入维度。
      */
     private final Map<Item, CachedSelection> selectionCache =
             new LinkedHashMap<>(CACHE_MAX_ENTRIES, 0.75F, true) {
