@@ -141,7 +141,6 @@ public final class CatalystFrameInteractions {
             }
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        // 普通流体桶
         if (stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY) {
             Fluid fluid = bucket.content;
             if (CatalystFrameBlockEntity.resolveFluidType(fluid, level, pos) != null) {
@@ -156,7 +155,6 @@ public final class CatalystFrameInteractions {
             }
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        // 普通方块物品
         if (stack.getItem() instanceof BlockItem blockItem) {
             BlockState content = blockStateFor(blockItem, stack, new BlockPlaceContext(player, hand, stack, hitResult));
             if (!content.isAir() && CatalystFrameBlockEntity.resolveBlockType(content, level, pos) != null) {

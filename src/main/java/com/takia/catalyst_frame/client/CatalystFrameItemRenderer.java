@@ -20,7 +20,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 /**
  * 触媒框架物品的渲染：先绘制框架本身，再复用方块实体渲染的内容物逻辑，
  * 使物品栏、手持与掉落物中的触媒框架也能看出内含的方块或流体。
- * 通过 Create 的自定义物品模型体系注册后，物品模型会被替换为可自定义渲染的包装模型。
  */
 public class CatalystFrameItemRenderer extends CustomRenderedItemModelRenderer {
     /** 物品没有世界上下文，烈焰人动画使用固定的随机偏移 */
@@ -43,7 +42,7 @@ public class CatalystFrameItemRenderer extends CustomRenderedItemModelRenderer {
         }
     }
 
-    /** 复用方块实体渲染的内容物逻辑，使物品栏、手持与掉落物中的触媒框架也能看出内含的方块或流体 */
+    /** 与方块实体渲染共用的内容物绘制逻辑 */
     private static void renderContent(ItemStack stack, PoseStack poseStack, MultiBufferSource bufferSource, int light) {
         if (!(stack.getItem() instanceof BlockItem blockItem)) {
             return;

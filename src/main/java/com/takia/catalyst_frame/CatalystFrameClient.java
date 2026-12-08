@@ -19,9 +19,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-// This class will not load on dedicated servers. Accessing client side code from here is safe.
 @Mod(value = CatalystFrame.MODID, dist = Dist.CLIENT)
-// You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
 @EventBusSubscriber(modid = CatalystFrame.MODID, value = Dist.CLIENT)
 public class CatalystFrameClient {
     /** Shift 提示的语言键，遵循 Create 的 summary / conditionN / behaviourN 约定 */
@@ -34,7 +32,6 @@ public class CatalystFrameClient {
 
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
-        // Some client setup code
         CatalystFrame.LOGGER.info("HELLO FROM CLIENT SETUP");
         CatalystFrame.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
     }
@@ -46,7 +43,7 @@ public class CatalystFrameClient {
     }
 
     /**
-     * 物品形式的内容物渲染：四种触媒框架物品共用同一个自定义渲染器。
+     * 物品形式的内容物渲染：五种触媒框架物品共用同一个自定义渲染器。
      * {@link SimpleCustomRenderer#create} 同时会把物品登记到 Create 的自定义物品模型体系中，
      * 使物品模型被替换为可供自定义渲染的包装模型。
      */

@@ -24,20 +24,13 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-// The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(CatalystFrame.MODID)
 public class CatalystFrame {
-    // Define mod id in a common place for everything to reference
     public static final String MODID = "catalyst_frame";
-    // Directly reference a slf4j logger
     public static final Logger LOGGER = LogUtils.getLogger();
-    // Create a Deferred Register to hold Blocks which will all be registered under the "catalyst_frame" namespace
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
-    // Create a Deferred Register to hold Items which will all be registered under the "catalyst_frame" namespace
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
-    // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "catalyst_frame" namespace
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
-    // Create a Deferred Register to hold BlockEntityTypes which will all be registered under the "catalyst_frame" namespace
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
 
     // 地图上显示的颜色：0xE4B763（占用原版预留的空闲 ID 62）
@@ -95,22 +88,15 @@ public class CatalystFrame {
         return BlockBehaviour.Properties.of()
                 .mapColor(CATALYST_FRAME_MAP_COLOR)
                 .sound(SoundType.METAL)
-                // 硬度与爆炸抗性
                 .strength(1.0F, 6.0F)
                 .requiresCorrectToolForDrops()
                 .noOcclusion();
     }
 
-    // The constructor for the mod class is the first code that is run when your mod is loaded.
-    // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
     public CatalystFrame(IEventBus modEventBus) {
-        // Register the Deferred Register to the mod event bus so blocks get registered
         BLOCKS.register(modEventBus);
-        // Register the Deferred Register to the mod event bus so items get registered
         ITEMS.register(modEventBus);
-        // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
-        // Register the Deferred Register to the mod event bus so block entities get registered
         BLOCK_ENTITY_TYPES.register(modEventBus);
         // 数据包/标签重载后丢弃已探测的触媒标签，让框架重新按最新的鼓风机判定逻辑解析
         NeoForge.EVENT_BUS.addListener(CatalystFrame::onTagsUpdated);
