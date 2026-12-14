@@ -7,35 +7,19 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import com.simibubi.create.content.kinetics.fan.AirCurrent;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessing;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
-import com.takia.catalyst_frame.CatalystFrameBlockEntity;
 import com.takia.catalyst_frame.MultiCatalystType;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.level.Level;
 
 /**
- * 让鼓风机的气流在遇到触媒框架时使用框架内含物对应的处理类型，
- * 而不是直接检测框架方块自身的标签。
+ * 悬浮物品的加工进度按处理类型在注册表里的 id 记录，而合成类型不是注册表实体，
+ * 原版取不到 id 会直接抛异常。这里只针对这一处调用替换为合成类型中真正能加工该物品的子类型。
+ *
+ * <p>框架类型的解析本身已由 {@link FanProcessingTypeMixin} 统一接管，
+ * 因此不再需要逐个拦截 {@code rebuild} / {@code findAffectedHandlers} 里的查询调用点。
  */
 @Mixin(AirCurrent.class)
 public abstract class AirCurrentMixin {
-    @Redirect(method = { "rebuild", "findAffectedHandlers" }, at = @At(value = "INVOKE",
-            target = "Lcom/simibubi/create/content/kinetics/fan/processing/FanProcessingType;getAt(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lcom/simibubi/create/content/kinetics/fan/processing/FanProcessingType;"))
-    private static FanProcessingType catalystFrame$getProcessingType(Level level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof CatalystFrameBlockEntity frame) {
-            FanProcessingType type = frame.getProcessingType();
-            if (type != null) {
-                return type;
-            }
-        }
-        return FanProcessingType.getAt(level, pos);
-    }
-
-    /**
-     * 合成类型不是注册表里的实体类型，原版按 id 记录加工进度时会取不到 id，
-     * 因此先挑出真正能加工该物品的子类型再交给原版逻辑。
-     */
     @Redirect(method = "tickAffectedEntities", at = @At(value = "INVOKE",
             target = "Lcom/simibubi/create/content/kinetics/fan/processing/FanProcessing;applyProcessing(Lnet/minecraft/world/entity/item/ItemEntity;Lcom/simibubi/create/content/kinetics/fan/processing/FanProcessingType;)Z"))
     private static boolean catalystFrame$applyProcessing(ItemEntity entity, FanProcessingType type) {

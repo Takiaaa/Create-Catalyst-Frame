@@ -6,6 +6,7 @@
     "AirCurrentMixin",
     "BlockEntryMixin",
     "FanProcessingMixin",
+    "FanProcessingTypeMixin",
     "HolderReferenceMixin",
     "LevelMixin",
     "SchematicannonMixin"
